@@ -1083,10 +1083,10 @@ const SITECAT={
     })();
   },
   adopt(raw){
-    const L=(Array.isArray(raw)?raw:parseCatalog(raw)).filter(t=>t.satrec);
+    const L=(Array.isArray(raw)?raw:parseCatalog(raw.tle)).filter(t=>t.satrec);
     L.forEach(t=>{if(!t.objType) t.objType=(typeof CAT!=='undefined'&&CAT.objTypeOfName)?CAT.objTypeOfName(t):'UNKNOWN';});
     this.src=Array.isArray(raw)?'OrbitSmith':'CelesTrak';
-    this.activeOnly=!Array.isArray(raw)&&FULLCAT.activeOnly;
+    this.activeOnly=!Array.isArray(raw)&&raw.activeOnly;
     this.list=L;this.state='ready';this.prog='';
     PB.onCat(true);
   }
