@@ -155,7 +155,7 @@ const CAT={
             /* fallback: live CelesTrak full dump */
             ptxt.textContent='OrbitSmith unreachable — falling back to CelesTrak…';
             raw=await fetchFullCatalog(p=>{ptxt.textContent='CelesTrak full catalog… '+(p/1048576).toFixed(1)+' MB';});
-            if(raw) this._srcLabel='CELESTRAK GP (FALLBACK)';
+            if(raw) this._srcLabel=FULLCAT.activeOnly?'CELESTRAK, ACTIVE SATELLITES ONLY':'CELESTRAK (FALLBACK)';
           }
         }else{
           raw=await fetchGroup(want[gi].id);

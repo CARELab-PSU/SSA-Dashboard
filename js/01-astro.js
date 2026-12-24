@@ -338,12 +338,14 @@ function fetchTimeoutSignal(ms){
 
 /* full public catalog (every tracked object CelesTrak publishes) with download
    progress; tries TLE-format GP dump first, then the classic catalog file. */
+const FULLCAT={activeOnly:false};   /* true when only the active-satellite group could be read */
 async function fetchFullCatalog(onProgress){
   const bases=['https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle',
                'https://celestrak.org/pub/TLE/catalog.txt'];
   /* catalog.txt is the strict superset (payloads + R/B + debris, ~28k);
      try it FIRST, fall back to the active GP group */
   bases.reverse();
+  FULLCAT.activeOnly=false;
   for(const base of bases){
     const urls=urlChain(base);
     for(const u of urls){
@@ -362,7 +364,7 @@ async function fetchFullCatalog(onProgress){
           }
           txt+=dec.decode();
         } else txt=await r.text();
-        if(/^1 \d{5}/m.test(txt)&&/^2 \d{5}/m.test(txt)&&!/<html/i.test(txt.slice(0,400))&&txt.length>50000) return txt;
+        if(/^1 \d{5}/m.test(txt)&&/^2 \d{5}/m.test(txt)&&!/<html/i.test(txt.slice(0,400))&&txt.length>50000){FULLCAT.activeOnly=base.includes('GROUP=active');return txt;}
       }catch(e){}
     }
   }

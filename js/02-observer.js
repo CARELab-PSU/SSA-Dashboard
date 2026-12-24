@@ -1086,6 +1086,7 @@ const SITECAT={
     const L=(Array.isArray(raw)?raw:parseCatalog(raw)).filter(t=>t.satrec);
     L.forEach(t=>{if(!t.objType) t.objType=(typeof CAT!=='undefined'&&CAT.objTypeOfName)?CAT.objTypeOfName(t):'UNKNOWN';});
     this.src=Array.isArray(raw)?'OrbitSmith':'CelesTrak';
+    this.activeOnly=!Array.isArray(raw)&&FULLCAT.activeOnly;
     this.list=L;this.state='ready';this.prog='';
     PB.onCat(true);
   }
@@ -1132,6 +1133,7 @@ const PB={
   },
   staleNote(){return this._stale?' · '+this._stale+' with element sets older than '+TLE_STALE_D+' d left out':'';},
   catLabel(){
+    if(SITECAT.list.length&&SITECAT.activeOnly) return 'active satellites only, without debris and rocket bodies ('+SITECAT.src+', full catalog unavailable)';
     if(SITECAT.list.length) return 'the full catalog ('+SITECAT.src+')';
     if(SITECAT.state==='loading'||SITECAT.state==='idle') return 'the full catalog (loading)';
     const g=document.getElementById('cat-select');
