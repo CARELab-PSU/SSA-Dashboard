@@ -539,8 +539,8 @@ const SSA=(function(){
   C('catalog.filter',{group:'catalog',summary:'Show all objects, payloads, debris or rocket bodies in the 3-D catalog.',
     say:['show only debris in the catalog','show rocket bodies','show everything'],
     args:{type:{...LIST_TYPES,required:true}},
-    run:a=>{
-      setView('catalog');
+    run:async a=>{
+      await catalogReady();
       const f=CF[a.type];
       const btn=[...document.querySelectorAll('#cat-filter-bar .cfb-btn')].find(b=>(b.getAttribute('onclick')||'').includes("'"+f+"'"));
       CAT.setFilter(f,btn);

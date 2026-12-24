@@ -150,12 +150,10 @@ const CAT={
             m=>{if(token!==this._loadToken) return;
               for(const t of m.values()) if(t.satrec&&!byNorad.has(t.satnum)) byNorad.set(t.satnum,t);
               partial();});
-          if(raw){this._srcLabel='ORBITSMITH (OFFLINE MIRROR)';}
-          else{
+          if(!raw){
             /* fallback: live CelesTrak full dump */
             ptxt.textContent='OrbitSmith unreachable — falling back to CelesTrak…';
             raw=await fetchFullCatalog(p=>{ptxt.textContent='CelesTrak full catalog… '+(p/1048576).toFixed(1)+' MB';});
-            if(raw) this._srcLabel='CELESTRAK GP (FALLBACK)';
           }
         }else{
           raw=await fetchGroup(want[gi].id);
@@ -166,11 +164,14 @@ const CAT={
       if(token!==this._loadToken) return;
       if(!raw) continue;
       gotAny=true;
+      /* set from the data itself, so a cached catalog keeps its label */
+      if(want[gi].id==='__full') this._srcLabel=Array.isArray(raw)?'ORBITSMITH (OFFLINE MIRROR)'
+        :raw.activeOnly?'CELESTRAK, FULL CATALOG UNAVAILABLE: ACTIVE SATELLITES + CHECKED GROUPS':'CELESTRAK (FALLBACK)';
       if(Array.isArray(raw)){
         /* OrbitSmith path: objects already parsed + objType-tagged */
         raw.forEach(t=>{if(t.satrec&&!byNorad.has(t.satnum)) byNorad.set(t.satnum,t);});
       }else{
-        parseCatalog(raw).forEach(t=>{if(t.satrec&&!byNorad.has(t.satnum)){t.objType=this.objTypeOfName(t);byNorad.set(t.satnum,t);}});
+        parseCatalog(raw.tle||raw).forEach(t=>{if(t.satrec&&!byNorad.has(t.satnum)){t.objType=this.objTypeOfName(t);byNorad.set(t.satnum,t);}});
       }
       if(gi<want.length-1) partial();
     }

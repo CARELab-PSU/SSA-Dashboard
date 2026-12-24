@@ -77,8 +77,8 @@ const CA={
     }
     /* SOCRATES lists objects docked to each other (station modules, crew ships) as
        zero-distance, zero-speed "conjunctions"; they are not close approaches */
-    const n0=rows.length;
-    rows=rows.filter(r=>!(r.rangeKm===0&&r.relV===0));
+    const n0=rows.length+(rows._docked||0);
+    rows=rows.filter(r=>!this.isDocked(r));
     this._docked=n0-rows.length;
     if(this._docked) src+=' · '+this._docked+' DOCKED PAIRS HIDDEN';
     this._src=src;
@@ -86,6 +86,16 @@ const CA={
     this.renderList();
     st.textContent=src+' · '+rows.length+' PAIRS';
     if(this.sel<0&&rows.length) this.select(0);
+  },
+
+  /* metres apart and not moving relative to each other */
+  isDocked(r){return r.rangeKm<0.05&&r.relV<0.005;},
+
+  /* the 25 closest pairs and the 25 with the highest maximum probability */
+  topRows(all){
+    const near=[...all].sort((a,b)=>a.rangeKm-b.rangeKm).slice(0,25);
+    const risky=[...all].sort((a,b)=>(b.prob||0)-(a.prob||0)||a.rangeKm-b.rangeKm).slice(0,25);
+    return [...new Set([...near,...risky])];
   },
 
   /* tolerant parser: SOCRATES CSV (header keyed) or the HTML report table */
@@ -124,18 +134,23 @@ const CA={
              tca:col(['TCA']),rng:col(['TCA_RANGE','MIN_RNG','RANGE']),
              v:col(['RELATIVE_SPEED','REL_SPEED','RELATIVE_VELOCITY']),p:col(['MAX_PROB','PC','PROBABILITY'])};
     if(c.id1<0||c.id2<0||c.tca<0) return null;
-    for(let i=hi+1;i<lines.length&&out.length<25;i++){
+    let docked=0;
+    for(let i=hi+1;i<lines.length;i++){
       const f=lines[i].split(',').map(s=>s.trim());
       if(f.length<H.length-1) continue;
       const tca=new Date(f[c.tca].replace(' ','T')+(f[c.tca].endsWith('Z')?'':'Z'));
       if(isNaN(tca)) continue;
-      out.push({id1:f[c.id1],n1:c.n1>=0?f[c.n1]:'OBJ '+f[c.id1],
+      const row={id1:f[c.id1],n1:c.n1>=0?f[c.n1]:'OBJ '+f[c.id1],
                 id2:f[c.id2],n2:c.n2>=0?f[c.n2]:'OBJ '+f[c.id2],
                 tca,rangeKm:c.rng>=0?parseFloat(f[c.rng]):0,
                 relV:c.v>=0?parseFloat(f[c.v]):0,
-                prob:c.p>=0?parseFloat(f[c.p]):null});
+                prob:c.p>=0?parseFloat(f[c.p]):null};
+      /* the file starts with docked pairs, so they must not use up the 25 places */
+      if(c.rng>=0&&c.v>=0&&this.isDocked(row)) docked++; else out.push(row);
     }
-    return out;
+    const top=this.topRows(out);
+    top._docked=docked;
+    return top;
   },
   sampleRows(){
     const h=3600000,now=Date.now();
